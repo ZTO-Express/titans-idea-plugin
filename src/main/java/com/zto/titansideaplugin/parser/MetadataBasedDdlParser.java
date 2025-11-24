@@ -188,7 +188,22 @@ public class MetadataBasedDdlParser {
             result = result.replaceAll("(?i)\\s+USING\\s+BTREE", "");
             result = result.replaceAll("(?i)\\s+USING\\s+HASH", "");
             
-            // 6. 移除表级别的选项（必须在最后处理，避免影响字段定义）
+            // 6. 移除分布式数据库特有的语法（DorisDB/StarRocks 等）
+            // PARTITION BY RANGE(...) (PARTITION ...) - 分区定义（可能跨多行，需要特殊处理）
+            // 使用 DOTALL 模式匹配多行内容
+            // 先尝试匹配到字符串末尾的所有分区定义（最可靠的方式）
+            result = result.replaceAll("(?is)\\s+PARTITION\\s+BY\\s+RANGE.*$", "");
+            // 如果 DDL 中有分号，也尝试匹配到分号
+            result = result.replaceAll("(?is)\\s+PARTITION\\s+BY\\s+RANGE[^;]*", "");
+            
+            // DISTRIBUTED BY HASH(...) BUCKETS ...
+            result = result.replaceAll("(?i)\\s+DISTRIBUTED\\s+BY\\s+HASH\\s*\\([^)]+\\)\\s+BUCKETS\\s+\\d+", "");
+            // PROPERTIES (...)
+            result = result.replaceAll("(?i)\\s+PROPERTIES\\s*\\([^)]*\\)", "");
+            // 单独处理可能残留的 PROPERTIES
+            result = result.replaceAll("(?i)\\s+PROPERTIES\\s*\\([^)]*$", "");
+            
+            // 7. 移除表级别的选项（必须在最后处理，避免影响字段定义）
             result = result
                     .replaceAll("(?i)\\s+ENGINE\\s*=\\s*\\w+", "")
                     .replaceAll("(?i)\\s+DEFAULT\\s+CHARACTER\\s+SET\\s*=\\s*\\w+", "")
@@ -236,6 +251,56 @@ public class MetadataBasedDdlParser {
         
         // 处理 NOT NULL 后直接跟约束的情况（没有 COMMENT 和 DEFAULT）
         result = result.replaceAll("(NOT\\s+NULL)\\s+(PRIMARY\\s+KEY|UNIQUE\\s+KEY|KEY\\s+)", "$1 , $2");
+        
+        // 处理 ) 后直接跟 UNIQUE KEY/PRIMARY KEY 的情况
+        // MySQL 语法：) UNIQUE KEY(...) 或 ) , UNIQUE KEY(...) COMMENT '...'
+        // H2 语法要求：UNIQUE KEY(...) 必须在 ) 之前
+        // 需要将 ) 后的约束移到 ) 之前
+        
+        // 匹配模式：) [ , ] [COMMENT '...'] UNIQUE KEY/PRIMARY KEY/KEY
+        java.util.regex.Pattern constraintAfterBrace = java.util.regex.Pattern.compile(
+            "\\)\\s*(?:,\\s*)?(?:COMMENT\\s+'[^']*'\\s*)?(UNIQUE\\s+KEY\\s*\\([^)]+\\)|PRIMARY\\s+KEY\\s*\\([^)]+\\)|KEY\\s+\\w+\\s*\\([^)]+\\))",
+            java.util.regex.Pattern.CASE_INSENSITIVE
+        );
+        java.util.regex.Matcher matcher = constraintAfterBrace.matcher(result);
+        if (matcher.find()) {
+            String constraint = matcher.group(1);
+            int bracePos = matcher.start(); // ) 的位置
+            String beforeBrace = result.substring(0, bracePos); // ) 之前的内容（不包含 )）
+            String afterConstraint = result.substring(matcher.end()); // 约束之后的内容
+            
+            // 在最后一个字段定义后添加约束，然后添加 )
+            // 查找最后一个字段定义的结束位置（最后一个 COMMENT '...' 或 DEFAULT '...' 或 NOT NULL）
+            String newBeforeBrace = beforeBrace.replaceFirst(
+                "(COMMENT\\s+'[^']*'|DEFAULT\\s+'[^']*'|NOT\\s+NULL)(\\s*)$",
+                "$1 , " + constraint + "$2"
+            );
+            
+            // 如果替换没有生效（没有找到匹配），尝试更简单的模式
+            if (newBeforeBrace.equals(beforeBrace)) {
+                // 在最后一个字段的末尾添加约束（查找最后一个逗号后的内容）
+                newBeforeBrace = beforeBrace.replaceFirst(
+                    "([^,)]+)(\\s*)$",
+                    "$1 , " + constraint + "$2"
+                );
+            }
+            
+            // 移除 ) 后的约束和可能的 COMMENT（已经在 afterConstraint 中）
+            String newAfterConstraint = afterConstraint.replaceFirst(
+                "(?:COMMENT\\s+'[^']*'\\s*)?",
+                ""
+            );
+            
+            // 组合：beforeBrace + , constraint + ) + afterConstraint
+            result = newBeforeBrace + " )" + newAfterConstraint;
+        }
+        
+        // 处理字段定义后直接跟 COMMENT（表注释）的情况
+        // 例如：) COMMENT '表注释' DISTRIBUTED BY ...
+        result = result.replaceAll("\\)\\s+COMMENT\\s+'[^']*'\\s+(DISTRIBUTED|PROPERTIES)", ") $1");
+        
+        // 移除 ) 后残留的 COMMENT（表注释）
+        result = result.replaceAll("\\)\\s+COMMENT\\s+'[^']*'", ")");
         
         // 清理可能出现的双空格和多余逗号
         result = result.replaceAll("\\s{2,}", " ");
