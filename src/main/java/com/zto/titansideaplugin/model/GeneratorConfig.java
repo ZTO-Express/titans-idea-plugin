@@ -22,6 +22,9 @@ public class GeneratorConfig {
     
     // 其他配置
     private String author = "Generator";
+    
+    // Example生成配置
+    private boolean enableExample = false; // 默认不生成Example类
 
     public GeneratorConfig() {
     }
@@ -97,5 +100,13 @@ public class GeneratorConfig {
 
     public void setDatabaseDialect(DatabaseDialect databaseDialect) {
         this.databaseDialect = databaseDialect;
+    }
+
+    public boolean isEnableExample() {
+        return enableExample;
+    }
+
+    public void setEnableExample(boolean enableExample) {
+        this.enableExample = enableExample;
     }
 }

@@ -40,6 +40,7 @@ public class GeneratorDialog extends DialogWrapper {
     private JTextField mapperDirField;
     private JTextField xmlDirField;
     private JTextField authorField;
+    private JCheckBox enableExampleCheckBox; // Example生成开关
     private FieldEditorTable fieldEditorTable;
     private JTabbedPane tabbedPane; // 选项卡面板，用于切换选项卡
     
@@ -221,6 +222,17 @@ public class GeneratorDialog extends DialogWrapper {
         authorField = new JTextField("Generator", 40);
         configPanel.add(authorField, gbc);
         
+        // 第六行：Example生成开关
+        gbc.gridx = 0;
+        gbc.gridy = 5;
+        gbc.weightx = 0;
+        configPanel.add(new JLabel("生成Example类:"), gbc);
+        gbc.gridx = 1;
+        gbc.weightx = 1;
+        enableExampleCheckBox = new JCheckBox("启用Example类生成（不推荐）");
+        enableExampleCheckBox.setSelected(false); // 默认不生成
+        configPanel.add(enableExampleCheckBox, gbc);
+        
         mainPanel.add(configPanel, BorderLayout.NORTH);
         
         // DDL 输入区域（放在下方）
@@ -355,6 +367,7 @@ public class GeneratorDialog extends DialogWrapper {
         config.setMapperDir(mapperDirField.getText());
         config.setXmlDir(xmlDirField.getText());
         config.setAuthor(authorField.getText());
+        config.setEnableExample(enableExampleCheckBox.isSelected());
         return config;
     }
     

@@ -247,6 +247,7 @@ public class H2MyBatisBridge {
         Context context = new Context(ModelType.FLAT);
         context.setId("H2Bridge");
         context.setTargetRuntime("MyBatis3");
+        context.addProperty("useActualColumnNames", "true");
         
         // 获取基础目录（模块目录或项目根目录）
         VirtualFile baseDir = getBaseDir(config);
@@ -293,6 +294,15 @@ public class H2MyBatisBridge {
         TableConfiguration tableConfig = new TableConfiguration(context);
         tableConfig.setTableName(tableInfo.getTableName());
         tableConfig.setDomainObjectName(tableInfo.getClassName()); // 使用解析出的类名
+        
+        // 根据配置决定是否生成Example类
+        if (!config.isEnableExample()) {
+            tableConfig.setSelectByExampleStatementEnabled(false);
+            tableConfig.setDeleteByExampleStatementEnabled(false);
+            tableConfig.setCountByExampleStatementEnabled(false);
+            tableConfig.setUpdateByExampleStatementEnabled(false);
+            tableConfig.setUpdateByExampleStatementEnabled(false);
+        }
         
         // 支持自增主键（复用上面定义的 dialect 变量）
         // 对于支持自增的数据库（MySQL、H2），显式配置 GeneratedKey
