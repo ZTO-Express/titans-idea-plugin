@@ -66,7 +66,8 @@ public class H2MyBatisBridge {
             default:
                 mode = "MySQL"; // 默认使用 MySQL 模式
         }
-        return "jdbc:h2:mem:test;MODE=" + mode + ";DB_CLOSE_DELAY=-1";
+        // 添加DATABASE_TO_UPPER=false参数，防止H2自动将列名转换为大写
+        return "jdbc:h2:mem:test;MODE=" + mode + ";DB_CLOSE_DELAY=-1;DATABASE_TO_UPPER=false";
     }
 
     /**
@@ -247,7 +248,14 @@ public class H2MyBatisBridge {
         Context context = new Context(ModelType.FLAT);
         context.setId("H2Bridge");
         context.setTargetRuntime("MyBatis3");
-        context.addProperty("useActualColumnNames", "true");
+        // 修改为 false，确保每个字段都有 @Column 注解
+        context.addProperty("useActualColumnNames", "false");
+        // 添加属性，确保生成 @Column 注解
+        context.addProperty("suppressAllComments", "true");
+        // 强制生成 @Column 注解
+        context.addProperty("autoDelimitKeywords", "false");
+        context.addProperty("beginningDelimiter", "`");
+        context.addProperty("endingDelimiter", "`");
         
         // 获取基础目录（模块目录或项目根目录）
         VirtualFile baseDir = getBaseDir(config);
@@ -295,6 +303,9 @@ public class H2MyBatisBridge {
         tableConfig.setTableName(tableInfo.getTableName());
         tableConfig.setDomainObjectName(tableInfo.getClassName()); // 使用解析出的类名
         
+        // 确保生成 @Column 注解，即使属性名与列名相同
+        tableConfig.setAllColumnDelimitingEnabled(false);
+        
         // 根据配置决定是否生成Example类
         if (!config.isEnableExample()) {
             tableConfig.setSelectByExampleStatementEnabled(false);
@@ -337,8 +348,13 @@ public class H2MyBatisBridge {
         mapperPlugin.setConfigurationType("tk.mybatis.mapper.generator.MapperPlugin");
         mapperPlugin.addProperty("mappers", "tk.mybatis.mapper.common.Mapper");
         // 大小写敏感，对于 H2 MySQL 模式可能需要
-        // mapperPlugin.addProperty("caseSensitive", "true"); 
+        // mapperPlugin.addProperty("caseSensitive", "true");
         context.addPluginConfiguration(mapperPlugin);
+        
+        // 添加自定义插件来强制生成 @Column 注解
+        PluginConfiguration forceColumnPlugin = new PluginConfiguration();
+        forceColumnPlugin.setConfigurationType("com.zto.titansideaplugin.generator.ForceColumnPlugin");
+        context.addPluginConfiguration(forceColumnPlugin);
         
         // 注释配置 (使用默认注释，或者实现自定义 CommentGenerator)
         CommentGeneratorConfiguration commentConfig = new CommentGeneratorConfiguration();

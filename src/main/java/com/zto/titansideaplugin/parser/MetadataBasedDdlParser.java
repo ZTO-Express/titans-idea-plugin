@@ -145,7 +145,8 @@ public class MetadataBasedDdlParser {
             default:
                 mode = "MySQL";
         }
-        return "jdbc:h2:mem:parse_" + System.currentTimeMillis() + ";MODE=" + mode + ";DB_CLOSE_DELAY=-1";
+        // 添加DATABASE_TO_UPPER=false参数，防止H2自动将列名转换为大写
+        return "jdbc:h2:mem:parse_" + System.currentTimeMillis() + ";MODE=" + mode + ";DB_CLOSE_DELAY=-1;DATABASE_TO_UPPER=false";
     }
     
     /**
