@@ -1,1 +1,1 @@
-rootProject.name = "titans-idea-plugin"
+rootProject.name = "titans-tk-mybatis-generator"

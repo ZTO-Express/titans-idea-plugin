@@ -12,7 +12,7 @@ public class GeneratorConfig {
     // 目录配置
     private String entityDir = "src/main/java";
     private String mapperDir = "src/main/java";
-    private String xmlDir = "src/main/resources/mapper";
+    private String xmlDir = "src/main/resources";
     
     // 模块配置
     private String moduleName; // 模块名称，null 表示使用项目根目录

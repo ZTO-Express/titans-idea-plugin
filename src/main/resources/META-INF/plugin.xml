@@ -1,14 +1,14 @@
 <!-- Plugin Configuration File. Read more: https://plugins.jetbrains.com/docs/intellij/plugin-configuration-file.html -->
 <idea-plugin>
     <!-- Unique identifier of the plugin. It should be FQN. It cannot be changed between the plugin versions. -->
-    <id>com.zto.titans-idea-plugin</id>
+    <id>com.zto.titans-tk-mybatis-generator</id>
 
     <!-- Public plugin name should be written in Title Case.
          Guidelines: https://plugins.jetbrains.com/docs/marketplace/plugin-overview-page.html#plugin-name -->
-    <name>Titans-idea-plugin</name>
+    <name>Titans-tk-mybatis-generator</name>
 
     <!-- A displayed Vendor name or Organization ID displayed on the Plugins Page. -->
-    <vendor url="https://www.yourcompany.com">YourCompany</vendor>
+    <vendor url="https://www.zto.com">Zto</vendor>
 
     <!-- Description of the plugin displayed on the Plugin Page and IDE Plugin Manager.
          Guidelines: https://plugins.jetbrains.com/docs/marketplace/plugin-overview-page.html#plugin-description -->
@@ -18,11 +18,10 @@
     <br>
     功能特点：<br>
     - 支持解析 MySQL DDL 建表语句<br>
-    - 自动生成实体类（支持 Lombok、Swagger、MyBatis Plus）<br>
+    - 自动生成实体类<br>
     - 自动生成 Mapper 接口<br>
     - 自动生成 MyBatis XML 映射文件<br>
     - 可配置包名、目录、作者等信息<br>
-    - 支持代码预览<br>
   ]]></description>
 
     <!-- Product and plugin compatibility requirements.

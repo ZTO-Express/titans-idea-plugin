@@ -53,6 +53,13 @@ intellijPlatform {
 }
 
 tasks {
+
+
+    buildPlugin {
+        // 可选：设置输出文件名
+        archiveFileName.set("titans-tk-mybatis-generator-${version}.zip")
+    }
+
     // Set the JVM compatibility versions
     withType<JavaCompile> {
         sourceCompatibility = "17"

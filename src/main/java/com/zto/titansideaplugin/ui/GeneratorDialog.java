@@ -209,7 +209,7 @@ public class GeneratorDialog extends DialogWrapper {
         configPanel.add(new JLabel("XML 目录:"), gbc);
         gbc.gridx = 3;
         gbc.weightx = 1;
-        xmlDirField = new JTextField("src/main/resources/mapper", 40);
+        xmlDirField = new JTextField("src/main/resources", 40);
         configPanel.add(xmlDirField, gbc);
         
         // 第五行：作者
