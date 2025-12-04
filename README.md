@@ -112,14 +112,8 @@ gradlew.bat runIde
 3. **配置选项**
     - 切换到 "配置" 选项卡
     - 设置包名、目录、作者等信息
-    - 选择是否使用 Lombok、Swagger、MyBatis Plus
-    - 点击 "刷新预览" 查看更新后的代码
 
-4. **预览代码**
-    - 切换到 "预览" 选项卡
-    - 查看生成的实体类、Mapper 接口和 XML 文件
-
-5. **生成代码**
+4. **生成代码**
     - 点击 "生成代码" 按钮
     - 代码将写入到配置的目录中
 
@@ -146,7 +140,7 @@ gradlew.bat runIde
     - 确认目录路径配置正确
 
 4. **编译错误**
-    - 确保已安装 Java 21
+    - 确保已安装 Java 17
     - 运行 `./gradlew clean build` 清理并重新构建
 
 ## 项目结构
@@ -171,7 +165,7 @@ src/main/java/com/zto/titansideaplugin/
 
 ## 开发环境要求
 
-- JDK 21
+- JDK 17
 - IntelliJ IDEA 2025.1 或更高版本
 - Gradle 8.0+
 
