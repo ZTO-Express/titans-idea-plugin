@@ -4,6 +4,7 @@ import com.zto.titansideaplugin.model.DatabaseDialect;
 import com.zto.titansideaplugin.model.FieldInfo;
 import com.zto.titansideaplugin.model.TableInfo;
 import org.h2.tools.RunScript;
+import com.intellij.openapi.diagnostic.Logger;
 
 import java.io.StringReader;
 import java.sql.*;
@@ -24,6 +25,8 @@ public class MetadataBasedDdlParser {
     private static final String JDBC_DRIVER = "org.h2.Driver";
     private static final String JDBC_USER = "sa";
     private static final String JDBC_PASSWORD = "";
+
+    private static final Logger LOG = Logger.getInstance(MetadataBasedDdlParser.class);
     
     private DatabaseDialect dialect = DatabaseDialect.MYSQL;
     
@@ -38,14 +41,16 @@ public class MetadataBasedDdlParser {
      * 通过执行 DDL 并读取元数据来解析表结构
      * 
      * @param ddl DDL 建表语句
-     * @return 表信息
+     * @return 表信息，解析失败时返回null
      */
     public TableInfo parse(String ddl) {
         if (ddl == null || ddl.trim().isEmpty()) {
+            LOG.warn("DDL语句为空，无法解析");
             return null;
         }
         
         String url = getH2Url(dialect);
+        LOG.info("开始解析DDL语句，使用数据库方言: " + dialect);
         
         try {
             Class.forName(JDBC_DRIVER);
@@ -80,8 +85,11 @@ public class MetadataBasedDdlParser {
                 }
                 
                 if (tableName == null || tableName.isEmpty()) {
+                    LOG.error("无法从DDL中提取表名，请检查DDL语句格式");
                     return null;
                 }
+                
+                LOG.info("成功提取表名: " + tableName);
                 
                 // 5. 验证表是否存在（调试用）
                 ResultSet tables = metaData.getTables(null, null, tableName, new String[]{"TABLE"});
@@ -116,10 +124,19 @@ public class MetadataBasedDdlParser {
                 // 8. 提取表注释（从 DDL 中，因为元数据可能不包含）
                 String comment = extractTableCommentFromDdl(ddl);
                 
+                LOG.info("DDL解析完成 - 表名: " + tableName + ", 类名: " + className + 
+                        ", 字段数: " + fields.size() + ", 主键数: " + primaryKeys.size());
+                
                 return new TableInfo(tableName, className, fields, primaryKeys, comment);
             }
+        } catch (ClassNotFoundException e) {
+            LOG.error("H2数据库驱动未找到，请检查依赖配置", e);
+            return null;
+        } catch (SQLException e) {
+            LOG.error("数据库操作失败: " + e.getMessage(), e);
+            return null;
         } catch (Exception e) {
-            e.printStackTrace();
+            LOG.error("DDL解析过程中发生未知错误: " + e.getMessage(), e);
             return null;
         }
     }

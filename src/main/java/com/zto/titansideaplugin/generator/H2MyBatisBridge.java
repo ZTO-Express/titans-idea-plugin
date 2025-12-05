@@ -7,6 +7,7 @@ import com.zto.titansideaplugin.model.TableInfo;
 import com.zto.titansideaplugin.parser.MetadataBasedDdlParser;
 import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.openapi.application.WriteAction;
+import com.intellij.openapi.diagnostic.Logger;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.vfs.VirtualFile;
 import org.h2.tools.RunScript;
@@ -34,6 +35,7 @@ import java.util.List;
  */
 public class H2MyBatisBridge {
 
+    private static final Logger LOG = Logger.getInstance(H2MyBatisBridge.class);
     private static final String JDBC_DRIVER = "org.h2.Driver";
     private static final String JDBC_USER = "sa";
     private static final String JDBC_PASSWORD = "";
@@ -74,23 +76,42 @@ public class H2MyBatisBridge {
      * 生成代码
      */
     public List<String> generate(String ddl, GeneratorConfig config, TableInfo tableInfo) throws Exception {
-        // 0. 先创建必要的目录（MBG 不会自动创建目录）
-        createDirectoriesIfNeeded(config);
+        if (ddl == null || ddl.trim().isEmpty()) {
+            throw new IllegalArgumentException("DDL语句不能为空");
+        }
+        if (config == null) {
+            throw new IllegalArgumentException("生成器配置不能为空");
+        }
+        if (tableInfo == null) {
+            throw new IllegalArgumentException("表信息不能为空");
+        }
         
-        // 1. 根据数据库方言初始化内存数据库并执行 DDL
-        initDatabase(ddl, config.getDatabaseDialect());
+        LOG.info("开始生成MyBatis代码 - 表名: " + tableInfo.getTableName() + 
+                ", 类名: " + tableInfo.getClassName());
+        
+        try {
+            // 0. 先创建必要的目录（MBG 不会自动创建目录）
+            createDirectoriesIfNeeded(config);
+            
+            // 1. 根据数据库方言初始化内存数据库并执行 DDL
+            initDatabase(ddl, config.getDatabaseDialect());
 
-        // 2. 配置 MyBatis Generator
-        Configuration configuration = createConfiguration(config, tableInfo);
+            // 2. 配置 MyBatis Generator
+            Configuration configuration = createConfiguration(config, tableInfo);
 
-        // 3. 运行生成器
-        List<String> warnings = new ArrayList<>();
-        boolean overwrite = true;
-        DefaultShellCallback callback = new DefaultShellCallback(overwrite);
-        MyBatisGenerator myBatisGenerator = new MyBatisGenerator(configuration, callback, warnings);
-        myBatisGenerator.generate(null);
+            // 3. 运行生成器
+            List<String> warnings = new ArrayList<>();
+            boolean overwrite = true;
+            DefaultShellCallback callback = new DefaultShellCallback(overwrite);
+            MyBatisGenerator myBatisGenerator = new MyBatisGenerator(configuration, callback, warnings);
+            myBatisGenerator.generate(null);
 
-        return warnings;
+            LOG.info("MyBatis代码生成完成，警告数量: " + warnings.size());
+            return warnings;
+        } catch (Exception e) {
+            LOG.error("MyBatis代码生成失败: " + e.getMessage(), e);
+            throw e;
+        }
     }
     
     /**

@@ -1,6 +1,7 @@
 package com.zto.titansideaplugin.ui;
 
 import com.intellij.openapi.application.ApplicationManager;
+import com.intellij.openapi.diagnostic.Logger;
 import com.intellij.openapi.progress.ProgressIndicator;
 import com.intellij.openapi.progress.ProgressManager;
 import com.intellij.openapi.progress.Task;
@@ -14,6 +15,7 @@ import com.zto.titansideaplugin.model.GeneratorConfig;
 import com.zto.titansideaplugin.model.TableInfo;
 import com.zto.titansideaplugin.parser.DdlParser;
 import com.zto.titansideaplugin.parser.MetadataBasedDdlParser;
+import com.zto.titansideaplugin.service.ConfigPersistenceService;
 import com.zto.titansideaplugin.util.ModuleDetector;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -29,7 +31,11 @@ import java.util.List;
  */
 public class GeneratorDialog extends DialogWrapper {
     
+    private static final Logger LOG = Logger.getInstance(GeneratorDialog.class);
+    
     private final Project project;
+    private final ConfigPersistenceService configService;
+    
     private JTextArea ddlTextArea;
     private JComboBox<String> moduleComboBox;
     private JComboBox<DatabaseDialect> databaseDialectComboBox;
@@ -57,14 +63,13 @@ public class GeneratorDialog extends DialogWrapper {
     public GeneratorDialog(@Nullable Project project, @Nullable String selectedModuleName) {
         super(project);
         this.project = project;
+        this.configService = project != null ? ConfigPersistenceService.getInstance(project) : null;
         this.initialSelectedModuleName = selectedModuleName;
         setTitle("MyBatis 代码生成器");
         init();
-    }
-    
-    @Override
-    protected void doOKAction() {
-        super.doOKAction();
+        
+        // 加载保存的配置
+        loadPersistedConfig();
     }
     
     @Override
@@ -92,11 +97,14 @@ public class GeneratorDialog extends DialogWrapper {
         
         mainPanel.add(tabbedPane, BorderLayout.CENTER);
         
-        // 添加解析按钮
+        // 添加按钮面板
         JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        
+        // 解析DDL按钮
         JButton parseButton = new JButton("解析 DDL");
         parseButton.addActionListener(e -> parseDdl());
         buttonPanel.add(parseButton);
+        
         mainPanel.add(buttonPanel, BorderLayout.SOUTH);
         
         return mainPanel;
@@ -165,7 +173,7 @@ public class GeneratorDialog extends DialogWrapper {
         configPanel.add(new JLabel("实体类包名:"), gbc);
         gbc.gridx = 1;
         gbc.weightx = 1;
-        entityPackageField = new JTextField("com.example.entity", 40);
+        entityPackageField = new JTextField(40);
         configPanel.add(entityPackageField, gbc);
         
         gbc.gridx = 2;
@@ -173,7 +181,7 @@ public class GeneratorDialog extends DialogWrapper {
         configPanel.add(new JLabel("Mapper 包名:"), gbc);
         gbc.gridx = 3;
         gbc.weightx = 1;
-        mapperPackageField = new JTextField("com.example.mapper", 40);
+        mapperPackageField = new JTextField(40);
         configPanel.add(mapperPackageField, gbc);
         
         // 第三行：XML 包名和实体类目录
@@ -183,7 +191,7 @@ public class GeneratorDialog extends DialogWrapper {
         configPanel.add(new JLabel("XML 包名:"), gbc);
         gbc.gridx = 1;
         gbc.weightx = 1;
-        xmlPackageField = new JTextField("mapper", 40);
+        xmlPackageField = new JTextField(40);
         configPanel.add(xmlPackageField, gbc);
         
         gbc.gridx = 2;
@@ -191,7 +199,7 @@ public class GeneratorDialog extends DialogWrapper {
         configPanel.add(new JLabel("实体类目录:"), gbc);
         gbc.gridx = 3;
         gbc.weightx = 1;
-        entityDirField = new JTextField("src/main/java", 40);
+        entityDirField = new JTextField(40);
         configPanel.add(entityDirField, gbc);
         
         // 第四行：Mapper 目录和 XML 目录
@@ -201,7 +209,7 @@ public class GeneratorDialog extends DialogWrapper {
         configPanel.add(new JLabel("Mapper 目录:"), gbc);
         gbc.gridx = 1;
         gbc.weightx = 1;
-        mapperDirField = new JTextField("src/main/java", 40);
+        mapperDirField = new JTextField(40);
         configPanel.add(mapperDirField, gbc);
         
         gbc.gridx = 2;
@@ -209,7 +217,7 @@ public class GeneratorDialog extends DialogWrapper {
         configPanel.add(new JLabel("XML 目录:"), gbc);
         gbc.gridx = 3;
         gbc.weightx = 1;
-        xmlDirField = new JTextField("src/main/resources", 40);
+        xmlDirField = new JTextField(40);
         configPanel.add(xmlDirField, gbc);
         
         // 第五行：作者
@@ -219,7 +227,7 @@ public class GeneratorDialog extends DialogWrapper {
         configPanel.add(new JLabel("作者:"), gbc);
         gbc.gridx = 1;
         gbc.weightx = 1;
-        authorField = new JTextField("Generator", 40);
+        authorField = new JTextField(40);
         configPanel.add(authorField, gbc);
         
         // 第六行：Example生成开关
@@ -230,13 +238,13 @@ public class GeneratorDialog extends DialogWrapper {
         gbc.gridx = 1;
         gbc.weightx = 1;
         enableExampleCheckBox = new JCheckBox("启用Example类生成（不推荐）");
-        enableExampleCheckBox.setSelected(false); // 默认不生成
         configPanel.add(enableExampleCheckBox, gbc);
         
         mainPanel.add(configPanel, BorderLayout.NORTH);
         
         // DDL 输入区域（放在下方）
         JPanel ddlPanel = new JPanel(new BorderLayout());
+        
         JLabel label = new JLabel("请输入 DDL 建表语句：");
         ddlPanel.add(label, BorderLayout.NORTH);
         
@@ -360,15 +368,30 @@ public class GeneratorDialog extends DialogWrapper {
             config.setDatabaseDialect(selectedDialect);
         }
         
-        config.setEntityPackage(entityPackageField.getText());
-        config.setMapperPackage(mapperPackageField.getText());
-        config.setXmlPackage(xmlPackageField.getText());
-        config.setEntityDir(entityDirField.getText());
-        config.setMapperDir(mapperDirField.getText());
-        config.setXmlDir(xmlDirField.getText());
-        config.setAuthor(authorField.getText());
+        config.setEntityPackage(entityPackageField.getText().trim());
+        config.setMapperPackage(mapperPackageField.getText().trim());
+        config.setXmlPackage(xmlPackageField.getText().trim());
+        config.setEntityDir(entityDirField.getText().trim());
+        config.setMapperDir(mapperDirField.getText().trim());
+        config.setXmlDir(xmlDirField.getText().trim());
+        config.setAuthor(authorField.getText().trim());
         config.setEnableExample(enableExampleCheckBox.isSelected());
         return config;
+    }
+    
+    /**
+     * 验证配置是否有效
+     */
+    private boolean validateConfig(GeneratorConfig config) {
+        List<String> errors = config.validate();
+        
+        if (!errors.isEmpty()) {
+            String errorMessage = "配置验证失败：\n" + String.join("\n", errors);
+            JOptionPane.showMessageDialog(getContentPanel(), errorMessage, "配置错误", JOptionPane.ERROR_MESSAGE);
+            return false;
+        }
+        
+        return true;
     }
     
     @Override
@@ -397,9 +420,13 @@ public class GeneratorDialog extends DialogWrapper {
             return;
         }
         
-        if (currentConfig == null) {
-            currentConfig = getConfig();
+        // 获取并验证配置
+        GeneratorConfig config = getConfig();
+        if (!validateConfig(config)) {
+            return; // 验证失败，不继续执行
         }
+        
+        currentConfig = config;
         
         // 从字段编辑表格获取更新后的字段
         if (fieldEditorTable != null) {
@@ -417,6 +444,9 @@ public class GeneratorDialog extends DialogWrapper {
                     List<String> warnings = bridge.generate(ddlTextArea.getText(), currentConfig, currentTableInfo);
                     
                     ApplicationManager.getApplication().invokeLater(() -> {
+                        // 生成成功后保存配置
+                        saveCurrentConfig();
+                        
                         StringBuilder msg = new StringBuilder("代码生成成功！\n");
                         if (!warnings.isEmpty()) {
                             msg.append("\n警告信息：\n");
@@ -437,5 +467,120 @@ public class GeneratorDialog extends DialogWrapper {
                 }
             }
         });
+    }
+    
+    /**
+     * 加载持久化的配置
+     */
+    private void loadPersistedConfig() {
+        if (configService == null) {
+            setDefaultValues();
+            return;
+        }
+        
+        try {
+            GeneratorConfig savedConfig = configService.loadConfig();
+            
+            // 设置界面字段值
+            entityPackageField.setText(savedConfig.getEntityPackage());
+            mapperPackageField.setText(savedConfig.getMapperPackage());
+            xmlPackageField.setText(savedConfig.getXmlPackage());
+            entityDirField.setText(savedConfig.getEntityDir());
+            mapperDirField.setText(savedConfig.getMapperDir());
+            xmlDirField.setText(savedConfig.getXmlDir());
+            authorField.setText(savedConfig.getAuthor());
+            enableExampleCheckBox.setSelected(savedConfig.isEnableExample());
+            
+            if (savedConfig.getDatabaseDialect() != null) {
+                databaseDialectComboBox.setSelectedItem(savedConfig.getDatabaseDialect());
+            }
+            
+            // 如果有保存的模块名且当前没有指定模块，使用保存的模块
+            if (initialSelectedModuleName == null && savedConfig.getModuleName() != null) {
+                for (int i = 0; i < moduleComboBox.getItemCount(); i++) {
+                    String item = (String) moduleComboBox.getItemAt(i);
+                    if (savedConfig.getModuleName().equals(item)) {
+                        moduleComboBox.setSelectedIndex(i);
+                        break;
+                    }
+                }
+            }
+            
+            // 加载上次使用的DDL（如果有）
+            if (configService.getState().lastUsedDdl != null && 
+                !configService.getState().lastUsedDdl.trim().isEmpty()) {
+                ddlTextArea.setText(configService.getState().lastUsedDdl);
+            } else {
+                setDefaultDdlExample();
+            }
+            
+        } catch (Exception e) {
+            // 如果加载失败，使用默认值
+            setDefaultValues();
+        }
+    }
+    
+    /**
+     * 设置默认值
+     */
+    private void setDefaultValues() {
+        entityPackageField.setText("com.example.entity");
+        mapperPackageField.setText("com.example.mapper");
+        xmlPackageField.setText("mapper");
+        entityDirField.setText("src/main/java");
+        mapperDirField.setText("src/main/java");
+        xmlDirField.setText("src/main/resources");
+        authorField.setText("Generator");
+        enableExampleCheckBox.setSelected(false);
+        databaseDialectComboBox.setSelectedItem(DatabaseDialect.MYSQL);
+        setDefaultDdlExample();
+    }
+    
+    /**
+     * 设置默认的DDL示例
+     */
+    private void setDefaultDdlExample() {
+        String exampleDdl = "CREATE TABLE `user` (\n" +
+                "  `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键ID',\n" +
+                "  `username` VARCHAR(50) NOT NULL COMMENT '用户名',\n" +
+                "  `email` VARCHAR(100) COMMENT '邮箱',\n" +
+                "  `create_time` DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',\n" +
+                "  PRIMARY KEY (`id`)\n" +
+                ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='用户表';";
+        ddlTextArea.setText(exampleDdl);
+    }
+    
+    
+    /**
+     * 保存当前配置
+     */
+    private void saveCurrentConfig() {
+        if (configService == null) {
+            return;
+        }
+        
+        try {
+            GeneratorConfig config = getConfig();
+            configService.saveConfig(config);
+            
+            // 同时保存当前的DDL
+            String currentDdl = ddlTextArea.getText();
+            if (currentDdl != null && !currentDdl.trim().isEmpty()) {
+                configService.getState().lastUsedDdl = currentDdl;
+            }
+            
+            LOG.info("用户配置已保存");
+        } catch (Exception e) {
+            // 保存失败时记录日志，但不影响用户操作
+            LOG.warn("保存配置失败: " + e.getMessage(), e);
+        }
+    }
+    
+    
+    @Override
+    protected void doOKAction() {
+        // 在关闭对话框前保存配置
+        saveCurrentConfig();
+        super.doOKAction();
     }
 }

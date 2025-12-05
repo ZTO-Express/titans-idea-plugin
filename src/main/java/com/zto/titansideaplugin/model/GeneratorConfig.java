@@ -109,4 +109,70 @@ public class GeneratorConfig {
     public void setEnableExample(boolean enableExample) {
         this.enableExample = enableExample;
     }
+    
+    /**
+     * 验证配置是否有效
+     * @return 验证结果，如果有错误则返回错误信息列表
+     */
+    public java.util.List<String> validate() {
+        java.util.List<String> errors = new java.util.ArrayList<>();
+        
+        // 验证包名
+        if (!isValidPackageName(entityPackage)) {
+            errors.add("实体类包名格式不正确: " + entityPackage);
+        }
+        if (!isValidPackageName(mapperPackage)) {
+            errors.add("Mapper包名格式不正确: " + mapperPackage);
+        }
+        
+        // 验证目录路径
+        if (entityDir == null || entityDir.trim().isEmpty()) {
+            errors.add("实体类目录不能为空");
+        }
+        if (mapperDir == null || mapperDir.trim().isEmpty()) {
+            errors.add("Mapper目录不能为空");
+        }
+        if (xmlDir == null || xmlDir.trim().isEmpty()) {
+            errors.add("XML目录不能为空");
+        }
+        
+        // 验证作者名称
+        if (author == null || author.trim().isEmpty()) {
+            errors.add("作者名称不能为空");
+        }
+        
+        return errors;
+    }
+    
+    /**
+     * 验证包名格式是否正确
+     */
+    private boolean isValidPackageName(String packageName) {
+        if (packageName == null || packageName.trim().isEmpty()) {
+            return false;
+        }
+        
+        // Java包名格式验证
+        String pattern = "^[a-zA-Z_][a-zA-Z0-9_]*(?:\\.[a-zA-Z_][a-zA-Z0-9_]*)*$";
+        return packageName.matches(pattern);
+    }
+    
+    /**
+     * 获取配置的字符串表示（用于调试）
+     */
+    @Override
+    public String toString() {
+        return "GeneratorConfig{" +
+                "entityPackage='" + entityPackage + '\'' +
+                ", mapperPackage='" + mapperPackage + '\'' +
+                ", xmlPackage='" + xmlPackage + '\'' +
+                ", entityDir='" + entityDir + '\'' +
+                ", mapperDir='" + mapperDir + '\'' +
+                ", xmlDir='" + xmlDir + '\'' +
+                ", moduleName='" + moduleName + '\'' +
+                ", databaseDialect=" + databaseDialect +
+                ", author='" + author + '\'' +
+                ", enableExample=" + enableExample +
+                '}';
+    }
 }
