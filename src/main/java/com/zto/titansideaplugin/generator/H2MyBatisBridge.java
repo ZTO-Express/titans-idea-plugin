@@ -327,14 +327,12 @@ public class H2MyBatisBridge {
         // 确保生成 @Column 注解，即使属性名与列名相同
         tableConfig.setAllColumnDelimitingEnabled(false);
         
-        // 根据配置决定是否生成Example类
-        if (!config.isEnableExample()) {
-            tableConfig.setSelectByExampleStatementEnabled(false);
-            tableConfig.setDeleteByExampleStatementEnabled(false);
-            tableConfig.setCountByExampleStatementEnabled(false);
-            tableConfig.setUpdateByExampleStatementEnabled(false);
-            tableConfig.setUpdateByExampleStatementEnabled(false);
-        }
+        // 无论是否生成Example类，XML中都不生成Example相关方法
+        // 因为Mapper接口继承了tk.mybatis.mapper.common.Mapper，已经提供了这些方法
+        tableConfig.setSelectByExampleStatementEnabled(false);
+        tableConfig.setDeleteByExampleStatementEnabled(false);
+        tableConfig.setCountByExampleStatementEnabled(false);
+        tableConfig.setUpdateByExampleStatementEnabled(false);
         
         // 支持自增主键（复用上面定义的 dialect 变量）
         // 对于支持自增的数据库（MySQL、H2），显式配置 GeneratedKey
