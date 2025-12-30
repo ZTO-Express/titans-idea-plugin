@@ -10,10 +10,9 @@ version = "1.0-SNAPSHOT"
 repositories {
     mavenCentral()
     // 添加阿里云镜像（可选，如果网络有问题可以尝试）
-    maven {
-        url = uri("https://maven.aliyun.com/repository/public")
-    }
-    // 必须添加JetBrains官方仓库来下载IDEA依赖
+    // maven {
+    //     url = uri("https://maven.aliyun.com/repository/public")
+    // }
     intellijPlatform {
         defaultRepositories()
     }
@@ -32,11 +31,7 @@ dependencies {
     implementation("tk.mybatis:mapper-generator:1.1.5")
 
     intellijPlatform {
-        // 如果2023.1版本找不到，可以尝试：
-        // 1. "2023.2" - 2023.2版本
-        // 2. "2024.1" - 2024.1版本  
-        // 3. "LATEST-EAP-SNAPSHOT" - 最新EAP快照版本
-        create("IC", "2023.1")
+        create("IC", "2023.2")
         testFramework(org.jetbrains.intellij.platform.gradle.TestFrameworkType.Platform)
 
         // Add necessary plugin dependencies for compilation here
@@ -47,7 +42,7 @@ dependencies {
 intellijPlatform {
     pluginConfiguration {
         ideaVersion {
-            sinceBuild = "231"      // 最低支持 2023.2
+            sinceBuild = "232"      // 最低支持 2023.2
             untilBuild = "999.*"    // 支持所有未来版本
         }
 
