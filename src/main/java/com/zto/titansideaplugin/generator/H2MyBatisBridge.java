@@ -327,12 +327,21 @@ public class H2MyBatisBridge {
         // 确保生成 @Column 注解，即使属性名与列名相同
         tableConfig.setAllColumnDelimitingEnabled(false);
         
-        // 根据配置决定是否生成Example类
-        if (!config.isEnableExample()) {
+        // 根据配置决定是否生成Example相关功能
+        if (config.isEnableExample()) {
+            // 启用Example类的生成
+            // 注意：必须启用这些Statement，否则Example.java类不会生成
+            // 但是我们通过自定义插件（RemoveExampleXmlMethodsPlugin）
+            // 来阻止这些方法在XML中生成
+            tableConfig.setSelectByExampleStatementEnabled(true);
+            tableConfig.setDeleteByExampleStatementEnabled(true);
+            tableConfig.setCountByExampleStatementEnabled(true);
+            tableConfig.setUpdateByExampleStatementEnabled(true);
+        } else {
+            // 不生成Example类和相关方法
             tableConfig.setSelectByExampleStatementEnabled(false);
             tableConfig.setDeleteByExampleStatementEnabled(false);
             tableConfig.setCountByExampleStatementEnabled(false);
-            tableConfig.setUpdateByExampleStatementEnabled(false);
             tableConfig.setUpdateByExampleStatementEnabled(false);
         }
         
@@ -376,6 +385,13 @@ public class H2MyBatisBridge {
         PluginConfiguration forceColumnPlugin = new PluginConfiguration();
         forceColumnPlugin.setConfigurationType("com.zto.titansideaplugin.generator.ForceColumnPlugin");
         context.addPluginConfiguration(forceColumnPlugin);
+        
+        // 如果启用了Example类生成，添加插件来移除XML中的Example方法
+        if (config.isEnableExample()) {
+            PluginConfiguration removeExampleXmlPlugin = new PluginConfiguration();
+            removeExampleXmlPlugin.setConfigurationType("com.zto.titansideaplugin.generator.RemoveExampleXmlMethodsPlugin");
+            context.addPluginConfiguration(removeExampleXmlPlugin);
+        }
         
         // 注释配置 (使用默认注释，或者实现自定义 CommentGenerator)
         CommentGeneratorConfiguration commentConfig = new CommentGeneratorConfiguration();
