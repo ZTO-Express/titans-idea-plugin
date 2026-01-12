@@ -122,7 +122,7 @@ gradlew.bat runIde
 ### 查看日志
 
 插件运行时的日志位于：
-- **沙盒环境**: `build/idea-sandbox/IC-2025.1/log/idea.log`
+- **沙盒环境**: `build/idea-sandbox/IC-2023.2/log/idea.log`
 - **已安装插件**: `Help` → `Show Log in Explorer/Finder`
 
 ### 常见问题
@@ -166,7 +166,7 @@ src/main/java/com/zto/titansideaplugin/
 ## 开发环境要求
 
 - JDK 17
-- IntelliJ IDEA 2025.1 或更高版本
+- IntelliJ IDEA 2023.2 或更高版本
 - Gradle 8.0+
 
 ## 构建产物
