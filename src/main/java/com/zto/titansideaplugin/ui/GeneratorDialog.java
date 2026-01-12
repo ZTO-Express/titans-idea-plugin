@@ -47,6 +47,8 @@ public class GeneratorDialog extends DialogWrapper {
     private JTextField xmlDirField;
     private JTextField authorField;
     private JCheckBox enableExampleCheckBox; // Example生成开关
+    private JCheckBox useTkMapperCheckBox; // tk.mybatis开关
+    private JLabel tkMapperWarningLabel; // tk.mybatis警告标签
     private FieldEditorTable fieldEditorTable;
     private JTabbedPane tabbedPane; // 选项卡面板，用于切换选项卡
     
@@ -240,6 +242,34 @@ public class GeneratorDialog extends DialogWrapper {
         enableExampleCheckBox = new JCheckBox("启用Example类生成（不推荐）");
         configPanel.add(enableExampleCheckBox, gbc);
         
+        // 第七行：tk.mybatis开关（带条件显示的警告）
+        gbc.gridx = 0;
+        gbc.gridy = 6;
+        gbc.weightx = 0;
+        configPanel.add(new JLabel("使用tk.mybatis:"), gbc);
+        gbc.gridx = 1;
+        gbc.weightx = 1;
+        
+        // 创建一个面板来容纳复选框和警告
+        JPanel tkMapperPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        useTkMapperCheckBox = new JCheckBox("启用tk.mybatis通用Mapper");
+        useTkMapperCheckBox.setSelected(true); // 默认勾选（保持当前行为）
+        
+        tkMapperWarningLabel = new JLabel("<html><font color='red'>请验证OffsetDateTime类型兼容性！！！</font></html>");
+        tkMapperWarningLabel.setVisible(true); // 默认显示（因为默认勾选）
+        
+        tkMapperPanel.add(useTkMapperCheckBox);
+        tkMapperPanel.add(Box.createHorizontalStrut(10)); // 10px间隔
+        tkMapperPanel.add(tkMapperWarningLabel);
+        
+        // 监听复选框状态，动态显示/隐藏警告
+        useTkMapperCheckBox.addItemListener(e -> {
+            tkMapperWarningLabel.setVisible(useTkMapperCheckBox.isSelected());
+        });
+        
+        useTkMapperCheckBox.setToolTipText("使用tk.mybatis通用Mapper，注意与OffsetDateTime等Java 8+类型的兼容性");
+        configPanel.add(tkMapperPanel, gbc);
+        
         mainPanel.add(configPanel, BorderLayout.NORTH);
         
         // DDL 输入区域（放在下方）
@@ -376,6 +406,7 @@ public class GeneratorDialog extends DialogWrapper {
         config.setXmlDir(xmlDirField.getText().trim());
         config.setAuthor(authorField.getText().trim());
         config.setEnableExample(enableExampleCheckBox.isSelected());
+        config.setUseTkMapper(useTkMapperCheckBox.isSelected());
         return config;
     }
     
@@ -490,6 +521,9 @@ public class GeneratorDialog extends DialogWrapper {
             xmlDirField.setText(savedConfig.getXmlDir());
             authorField.setText(savedConfig.getAuthor());
             enableExampleCheckBox.setSelected(savedConfig.isEnableExample());
+            useTkMapperCheckBox.setSelected(savedConfig.isUseTkMapper());
+            // 同步更新警告标签显示状态
+            tkMapperWarningLabel.setVisible(savedConfig.isUseTkMapper());
             
             if (savedConfig.getDatabaseDialect() != null) {
                 databaseDialectComboBox.setSelectedItem(savedConfig.getDatabaseDialect());
@@ -532,6 +566,8 @@ public class GeneratorDialog extends DialogWrapper {
         xmlDirField.setText("src/main/resources");
         authorField.setText("Generator");
         enableExampleCheckBox.setSelected(false);
+        useTkMapperCheckBox.setSelected(true); // 默认使用tk.mybatis
+        tkMapperWarningLabel.setVisible(true); // 默认显示警告
         databaseDialectComboBox.setSelectedItem(DatabaseDialect.MYSQL);
         setDefaultDdlExample();
     }

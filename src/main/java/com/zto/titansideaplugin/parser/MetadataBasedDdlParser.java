@@ -179,6 +179,9 @@ public class MetadataBasedDdlParser {
     public static String cleanDdlForH2(String ddl, DatabaseDialect dialect) {
         String result = ddl;
         
+        // 0. 先移除单行注释（-- 到行尾）
+        result = result.replaceAll("--.*?(\r?\n|$)", " ");
+        
         if (dialect == DatabaseDialect.MYSQL) {
             // 按顺序处理，确保不会相互干扰
             

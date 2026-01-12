@@ -12,17 +12,49 @@
 
     <!-- Description of the plugin displayed on the Plugin Page and IDE Plugin Manager.
          Guidelines: https://plugins.jetbrains.com/docs/marketplace/plugin-overview-page.html#plugin-description -->
-    <description><![CDATA[
-    MyBatis 代码生成器插件<br>
-    通过解析 DDL 建表语句自动生成 MyBatis 实体类、Mapper 接口和 XML 映射文件。<br>
-    <br>
-    功能特点：<br>
-    - 支持解析 MySQL DDL 建表语句<br>
-    - 自动生成实体类<br>
-    - 自动生成 Mapper 接口<br>
-    - 自动生成 MyBatis XML 映射文件<br>
-    - 可配置包名、目录、作者等信息<br>
-  ]]></description>
+
+
+
+        <description>
+            <![CDATA[
+<h2>MyBatis Tk 代码生成器 / MyBatis Tk Code Generator</h2>
+
+<p>支持 MySQL 或 Oracle DDL 建表语句，自动生成 MyBatis 实体类、Mapper 接口和 XML 映射文件。<br>
+仅支持 IntelliJ IDEA 2023.2 及以上版本。</p>
+<p>Supports MySQL or Oracle DDL CREATE TABLE statements, and automatically generates MyBatis entity classes, Mapper interfaces and XML mapping files.<br>
+Compatible with IntelliJ IDEA 2023.2 and later only.</p>
+
+<h3>功能特点 / Features</h3>
+<ul>
+  <li>支持 MySQL / Oracle DDL 解析</li>
+  <li>自动生成实体类、Mapper、XML</li>
+  <li>可配置包名、目录、作者</li>
+</ul>
+<ul>
+  <li>Supports MySQL / Oracle DDL parsing</li>
+  <li>Auto-generates entity, mapper, XML</li>
+  <li>Configurable package, path, author</li>
+</ul>
+
+<h3>使用方法 / Usage</h3>
+<ol>
+  <li>在项目任意位置右键，选择 <strong>Mybatis 代码生成器</strong></li>
+  <li>输入或粘贴 MySQL / Oracle DDL 建表语句</li>
+  <li>设置包名、输出目录、作者</li>
+  <li>点击 <strong>解析 DDL</strong>，解析表结构</li>
+  <li>确认无误后，点击 <strong>生成代码</strong> 完成代码生成</li>
+</ol>
+<ol>
+  <li>Right-click anywhere in the project, choose <strong>Mybatis Code Generator</strong></li>
+  <li>Input or paste MySQL / Oracle DDL CREATE TABLE statement</li>
+  <li>Set package name, output path, author</li>
+  <li>Click <strong>解析 DDL</strong> to analyze table structure</li>
+  <li>Click <strong>生成代码</strong> to create code files</li>
+</ol>
+]]>
+        </description>
+
+
 
     <!-- Product and plugin compatibility requirements.
          Read more: https://plugins.jetbrains.com/docs/intellij/plugin-compatibility.html -->

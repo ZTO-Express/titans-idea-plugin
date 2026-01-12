@@ -25,6 +25,9 @@ public class GeneratorConfig {
     
     // Example生成配置
     private boolean enableExample = false; // 默认不生成Example类
+    
+    // tk.mybatis配置
+    private boolean useTkMapper = true; // 默认使用tk.mybatis（保持当前行为）
 
     public GeneratorConfig() {
     }
@@ -110,6 +113,14 @@ public class GeneratorConfig {
         this.enableExample = enableExample;
     }
     
+    public boolean isUseTkMapper() {
+        return useTkMapper;
+    }
+
+    public void setUseTkMapper(boolean useTkMapper) {
+        this.useTkMapper = useTkMapper;
+    }
+    
     /**
      * 验证配置是否有效
      * @return 验证结果，如果有错误则返回错误信息列表
@@ -173,6 +184,7 @@ public class GeneratorConfig {
                 ", databaseDialect=" + databaseDialect +
                 ", author='" + author + '\'' +
                 ", enableExample=" + enableExample +
+                ", useTkMapper=" + useTkMapper +
                 '}';
     }
 }

@@ -327,22 +327,58 @@ public class H2MyBatisBridge {
         // 确保生成 @Column 注解，即使属性名与列名相同
         tableConfig.setAllColumnDelimitingEnabled(false);
         
-        // 根据配置决定是否生成Example相关功能
-        if (config.isEnableExample()) {
-            // 启用Example类的生成
-            // 注意：必须启用这些Statement，否则Example.java类不会生成
-            // 但是我们通过自定义插件（RemoveExampleXmlMethodsPlugin）
-            // 来阻止这些方法在XML中生成
-            tableConfig.setSelectByExampleStatementEnabled(true);
-            tableConfig.setDeleteByExampleStatementEnabled(true);
-            tableConfig.setCountByExampleStatementEnabled(true);
-            tableConfig.setUpdateByExampleStatementEnabled(true);
+        // 根据是否使用 tk.mybatis 决定 Mapper 接口中是否生成方法
+        if (config.isUseTkMapper()) {
+            // 使用 tk.mybatis，不在 Mapper.java 中生成任何方法（继承通用Mapper）
+            // 注意：必须至少启用一个 Statement，否则 MBG 会报错
+            // tk.mybatis 的 MapperPlugin 会自动处理接口继承，并移除这些方法
+            tableConfig.setInsertStatementEnabled(true);  // 启用一个作为触发器
+            tableConfig.setSelectByPrimaryKeyStatementEnabled(false);
+            tableConfig.setUpdateByPrimaryKeyStatementEnabled(false);
+            tableConfig.setDeleteByPrimaryKeyStatementEnabled(false);
+            
+            // Example 相关配置
+            if (config.isEnableExample()) {
+                // 启用Example类的生成
+                // 注意：必须启用这些Statement，否则Example.java类不会生成
+                // 但是我们通过自定义插件（RemoveExampleXmlMethodsPlugin）
+                // 来阻止这些方法在XML中生成
+                tableConfig.setSelectByExampleStatementEnabled(true);
+                tableConfig.setDeleteByExampleStatementEnabled(true);
+                tableConfig.setCountByExampleStatementEnabled(true);
+                tableConfig.setUpdateByExampleStatementEnabled(true);
+            } else {
+                // 不生成Example类和相关方法
+                tableConfig.setSelectByExampleStatementEnabled(false);
+                tableConfig.setDeleteByExampleStatementEnabled(false);
+                tableConfig.setCountByExampleStatementEnabled(false);
+                tableConfig.setUpdateByExampleStatementEnabled(false);
+            }
         } else {
-            // 不生成Example类和相关方法
-            tableConfig.setSelectByExampleStatementEnabled(false);
-            tableConfig.setDeleteByExampleStatementEnabled(false);
-            tableConfig.setCountByExampleStatementEnabled(false);
-            tableConfig.setUpdateByExampleStatementEnabled(false);
+            // 使用原生 MyBatis，在 Mapper.java 和 XML 中都生成完整方法
+            // 基本 CRUD 方法
+            tableConfig.setInsertStatementEnabled(true);
+            tableConfig.setSelectByPrimaryKeyStatementEnabled(true);
+            tableConfig.setUpdateByPrimaryKeyStatementEnabled(true);
+            tableConfig.setDeleteByPrimaryKeyStatementEnabled(true);
+            
+            // 注意：MyBatis Generator 会根据表结构自动生成以下方法：
+            // - insertSelective（只插入非空字段）
+            // - updateByPrimaryKeySelective（只更新非空字段）
+            // - updateByPrimaryKeyWithBLOBs（如果表有 BLOB 字段）
+            
+            // Example 相关配置
+            if (config.isEnableExample()) {
+                tableConfig.setSelectByExampleStatementEnabled(true);
+                tableConfig.setDeleteByExampleStatementEnabled(true);
+                tableConfig.setCountByExampleStatementEnabled(true);
+                tableConfig.setUpdateByExampleStatementEnabled(true);
+            } else {
+                tableConfig.setSelectByExampleStatementEnabled(false);
+                tableConfig.setDeleteByExampleStatementEnabled(false);
+                tableConfig.setCountByExampleStatementEnabled(false);
+                tableConfig.setUpdateByExampleStatementEnabled(false);
+            }
         }
         
         // 支持自增主键（复用上面定义的 dialect 变量）
@@ -373,24 +409,39 @@ public class H2MyBatisBridge {
         serializablePlugin.setConfigurationType("org.mybatis.generator.plugins.SerializablePlugin");
         context.addPluginConfiguration(serializablePlugin);
         
-        // 通用 Mapper 插件
-        PluginConfiguration mapperPlugin = new PluginConfiguration();
-        mapperPlugin.setConfigurationType("tk.mybatis.mapper.generator.MapperPlugin");
-        mapperPlugin.addProperty("mappers", "tk.mybatis.mapper.common.Mapper");
-        // 大小写敏感，对于 H2 MySQL 模式可能需要
-        // mapperPlugin.addProperty("caseSensitive", "true");
-        context.addPluginConfiguration(mapperPlugin);
-        
-        // 添加自定义插件来强制生成 @Column 注解
-        PluginConfiguration forceColumnPlugin = new PluginConfiguration();
-        forceColumnPlugin.setConfigurationType("com.zto.titansideaplugin.generator.ForceColumnPlugin");
-        context.addPluginConfiguration(forceColumnPlugin);
-        
-        // 如果启用了Example类生成，添加插件来移除XML中的Example方法
-        if (config.isEnableExample()) {
-            PluginConfiguration removeExampleXmlPlugin = new PluginConfiguration();
-            removeExampleXmlPlugin.setConfigurationType("com.zto.titansideaplugin.generator.RemoveExampleXmlMethodsPlugin");
-            context.addPluginConfiguration(removeExampleXmlPlugin);
+        // 根据配置决定是否使用 tk.mybatis
+        if (config.isUseTkMapper()) {
+            // 使用 tk.mybatis 通用 Mapper
+            LOG.info("使用 tk.mybatis 通用Mapper");
+            
+            PluginConfiguration mapperPlugin = new PluginConfiguration();
+            mapperPlugin.setConfigurationType("tk.mybatis.mapper.generator.MapperPlugin");
+            mapperPlugin.addProperty("mappers", "tk.mybatis.mapper.common.Mapper");
+            context.addPluginConfiguration(mapperPlugin);
+            
+            // 添加自定义插件来强制生成 @Column 注解
+            PluginConfiguration forceColumnPlugin = new PluginConfiguration();
+            forceColumnPlugin.setConfigurationType("com.zto.titansideaplugin.generator.ForceColumnPlugin");
+            context.addPluginConfiguration(forceColumnPlugin);
+            
+            // 添加插件来移除 Mapper.java 和 XML 中的方法
+            // 因为 tk.mybatis 已经通过继承提供了这些方法
+            PluginConfiguration removeMethodsPlugin = new PluginConfiguration();
+            removeMethodsPlugin.setConfigurationType("com.zto.titansideaplugin.generator.RemoveExampleXmlMethodsPlugin");
+            removeMethodsPlugin.addProperty("removeBasicMethods", "true"); // 总是移除基本 CRUD 方法
+            // 根据是否勾选 Example 来决定是否移除 Example 方法
+            if (config.isEnableExample()) {
+                // 勾选了 Example，移除 Example 方法（因为 tk.mybatis 已经提供）
+                removeMethodsPlugin.addProperty("removeExampleMethods", "true");
+            } else {
+                // 没勾选 Example，不移除（但也不会生成，因为 Statement 没启用）
+                removeMethodsPlugin.addProperty("removeExampleMethods", "false");
+            }
+            context.addPluginConfiguration(removeMethodsPlugin);
+        } else {
+            // 使用原生 MyBatis，不继承Mapper，在XML中生成所有方法
+            LOG.info("使用原生MyBatis，在Mapper和XML中生成完整方法");
+            // 不需要额外的插件
         }
         
         // 注释配置 (使用默认注释，或者实现自定义 CommentGenerator)

@@ -64,6 +64,7 @@ public final class ConfigPersistenceService implements PersistentStateComponent<
             state.xmlDir = config.getXmlDir();
             state.author = config.getAuthor();
             state.enableExample = config.isEnableExample();
+            state.useTkMapper = config.isUseTkMapper();
             state.databaseDialect = config.getDatabaseDialect() != null ? 
                 config.getDatabaseDialect().name() : DatabaseDialect.MYSQL.name();
             state.moduleName = config.getModuleName();
@@ -104,6 +105,7 @@ public final class ConfigPersistenceService implements PersistentStateComponent<
                 config.setAuthor(state.author);
             }
             config.setEnableExample(state.enableExample);
+            config.setUseTkMapper(state.useTkMapper);
             
             if (state.databaseDialect != null) {
                 try {
@@ -162,6 +164,7 @@ public final class ConfigPersistenceService implements PersistentStateComponent<
         // 其他配置
         public String author = "Generator";
         public boolean enableExample = false;
+        public boolean useTkMapper = true; // 默认使用tk.mybatis
         public String databaseDialect = DatabaseDialect.MYSQL.name();
         public String moduleName;
         
