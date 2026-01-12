@@ -43,7 +43,7 @@ intellijPlatform {
     pluginConfiguration {
         ideaVersion {
             sinceBuild = "232"      // 最低支持 2023.2
-            untilBuild = "999.*"    // 支持所有未来版本
+            //untilBuild = "999.*"    // 支持所有未来版本
         }
 
         changeNotes = """

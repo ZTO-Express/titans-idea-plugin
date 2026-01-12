@@ -15,8 +15,11 @@
 
 
 
-        <description>
-            <![CDATA[
+    <!-- 描述（Marketplace 会验证开头必须为拉丁字符且 >= 40 英文字符） -->
+    <description>
+        <![CDATA[
+MyBatis Tk Code Generator is a plugin that supports MySQL or Oracle DDL parsing and automatically generates MyBatis entity classes, Mapper interfaces and XML mapping files. It works with IntelliJ IDEA 2023.2 and later versions.
+
 <h2>MyBatis Tk 代码生成器 / MyBatis Tk Code Generator</h2>
 
 <p>支持 MySQL 或 Oracle DDL 建表语句，自动生成 MyBatis 实体类、Mapper 接口和 XML 映射文件。<br>
@@ -52,7 +55,7 @@ Compatible with IntelliJ IDEA 2023.2 and later only.</p>
   <li>Click <strong>生成代码</strong> to create code files</li>
 </ol>
 ]]>
-        </description>
+    </description>
 
 
 
